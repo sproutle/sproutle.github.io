@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beanstalk · the daily climb</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+body{margin:0 auto;max-width:26rem;padding:1rem;background:#1b1f4b;color:#fff7d6;font:1.4rem/1.2 VT323,monospace;text-align:center}
+h1,h2,button{font-family:'Press Start 2P',monospace}
+h1{color:#8be04e;font-size:1.6rem;text-shadow:4px 4px #000}
+h2{font-size:.9rem;line-height:1.6;min-height:3em}
+canvas{width:75%;image-rendering:pixelated;border:4px solid #fff7d6;box-shadow:8px 8px #000}
+input,button{font-size:1rem;padding:.7rem;border:4px solid #000;border-radius:0}
+input{font:1.5rem VT323,monospace;flex:1;min-width:0;background:#fff7d6}
+button{background:#8be04e;box-shadow:4px 4px #000;cursor:pointer}
+button:active{transform:translate(4px,4px);box-shadow:none}
+form{display:flex;gap:.6rem}[hidden]{display:none}
+</style>
+<h1>BEANSTALK</h1>
+<p>Long answers grow taller. Rare answers grow thicker.</p>
+<canvas id="sky" width="96" height="240" role="img" aria-label="Your beanstalk"></canvas>
+<h2 id="prompt"></h2>
+<form id="form"><input id="answer" aria-label="Your answer" autocomplete="off" maxlength="40" required><button>GROW</button></form>
+<p id="note" role="status"></p>
+<p id="rank"></p>
+<button id="share" hidden>SHARE</button>
+
+<script type="module">
+// 1. PASTE YOUR FIREBASE CONFIG HERE (left empty, the game runs without percentages)
+const firebaseConfig = {};
+
+// 2. PROMPTS: [question, common, uncommon, rare]. Seven per day.
+const P = [
+["A fruit","apple,banana,orange,grape,strawberry","mango,watermelon,pineapple,passion fruit,blueberry","dragon fruit,pomegranate,custard apple,star fruit,cape gooseberry,rambutan"],
+["Something in a kitchen","fridge,oven,sink,knife,fork","colander,toaster,kettle,chopping board,microwave","pestle and mortar,salad spinner,garlic press,measuring jug,fish slice"],
+["An animal","dog,cat,lion,elephant,tiger","giraffe,penguin,hippopotamus,kangaroo,crocodile","duck billed platypus,axolotl,pangolin,red panda,komodo dragon"],
+["A country","france,spain,china,italy,japan","argentina,new zealand,switzerland,south africa,portugal","liechtenstein,kyrgyzstan,bosnia and herzegovina,papua new guinea,burkina faso"],
+["Something you take to the beach","towel,bucket,spade,sunscreen,ball","sunglasses,umbrella,flip flops,deck chair,surfboard","windbreak,metal detector,fishing net,bluetooth speaker,binoculars"],
+["A job","doctor,teacher,nurse,chef,police officer","firefighter,electrician,accountant,hairdresser,astronaut","air traffic controller,lighthouse keeper,stunt performer,beekeeper,taxidermist"],
+["A sport","football,tennis,golf,rugby,cricket","basketball,badminton,table tennis,volleyball,gymnastics","synchronised swimming,underwater hockey,modern pentathlon,cheese rolling,curling"],
+["A musical instrument","piano,guitar,drums,violin,flute","trumpet,saxophone,clarinet,ukulele,harp","french horn,double bass,hurdy gurdy,glockenspiel,didgeridoo"],
+["A vegetable","carrot,potato,pea,onion,broccoli","cauliflower,courgette,sweet potato,spinach,aubergine","jerusalem artichoke,purple sprouting broccoli,kohlrabi,celeriac,pak choi"],
+["Something in the sky","sun,moon,cloud,bird,star","aeroplane,rainbow,helicopter,kite,lightning","hot air balloon,northern lights,international space station,weather balloon,shooting star"],
+["A sweet treat","cake,chocolate,ice cream,biscuit,sweets","doughnut,brownie,cheesecake,candy floss,flapjack","sticky toffee pudding,profiterole,baklava,turkish delight,knickerbocker glory"],
+["A piece of clothing","shirt,jeans,socks,dress,hat","jumper,waistcoat,dressing gown,cardigan,tracksuit","cummerbund,deerstalker,leg warmers,dungarees,poncho"],
+["A way to travel","car,bus,train,plane,bike","motorbike,scooter,ferry,taxi,underground","hovercraft,penny farthing,cable car,dog sled,hot air balloon"],
+["Something in a bathroom","toilet,bath,shower,soap,sink","toothbrush,mirror,shampoo,towel rail,flannel","rubber duck,extractor fan,toilet brush,shaving foam,bathroom scales"]
+];
+
+const $ = i => document.getElementById(i);
+const day = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/London"}).format();
+const first = (Math.floor(Date.parse(day)/864e5) % (P.length/7)) * 7;
+const set = P.slice(first, first+7);
+const key = "beanstalk-" + day;
+let plays = [];
+try { plays = JSON.parse(localStorage.getItem(key)) || []; } catch {}
+const total = () => plays.reduce((a,p) => a+p.points, 0);
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[^a-z]/g,"").replace(/^the/,"").replace(/s$/,"");
+
+function draw() {
+  const c = $("sky").getContext("2d");
+  const box = (col,x,y,w,h) => { c.fillStyle = col; c.fillRect(x,y,w,h); };
+  box("#2a1b52",0,0,96,50); box("#3d5fc4",0,50,96,70); box("#7ec8f2",0,120,96,120);
+  for (let i=0;i<22;i++) box("#fff",(i*37)%96,(i*23)%70,1,1);
+  for (const [x,y] of [[8,135],[62,110],[20,82]]) { box("#fff",x,y,22,6); box("#fff",x+5,y-4,11,4); }
+  // giant's kitchen
+  box("#8a4b2a",0,26,34,4); box("#8a4b2a",4,30,3,14); box("#e8e8f0",10,12,14,14); box("#e8e8f0",24,16,4,6);
+  // rooftops and ground
+  for (const x of [2,20,66,82]) { box("#b5563b",x,214,12,6); box("#f2d29b",x+1,220,10,14); box("#333",x+4,226,3,5); }
+  box("#4a8f3c",0,232,96,8);
+  let y = 232;
+  plays.forEach((p,i) => {
+    const h = p.letters*2, w = [3,6,9][p.tier], x = 48-Math.floor(w/2);
+    y -= h;
+    box("#1f5c2a",x-1,y,w+2,h); box("#6fcf45",x,y,w,h);
+    box("#8be04e", i%2 ? x-9 : x+w+1, y+1, 8, 4);
+  });
+  box("#e63946",45,y-6,6,6); box("#ffd2a8",46,y-10,4,4); // the climber
+}
+
+function render() {
+  const n = plays.length, done = n >= 7;
+  draw();
+  $("prompt").textContent = done ? `You climbed ${total()} ft!` : `${n+1}/7: ${set[n][0]}`;
+  $("form").hidden = done; $("share").hidden = !done;
+  if (done) rank();
+}
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  if (plays.length >= 7) return;
+  const typed = norm($("answer").value);
+  let word, tier = set[plays.length].slice(1).findIndex(list => word = list.split(",").find(w => norm(w) === typed));
+  if (!typed || tier < 0) { $("note").textContent = "The giant doesn't know that one. Try another."; return; }
+  const letters = Math.min(word.replace(/ /g,"").length, 15);
+  const points = letters * [2,4,6][tier];
+  plays.push({tier, letters, points});
+  try { localStorage.setItem(key, JSON.stringify(plays)); } catch {}
+  $("note").textContent = `${word.toUpperCase()}: ${letters} letters × ${[2,4,6][tier]} (${["common","uncommon","rare"][tier]}) = ${points} ft`;
+  $("answer").value = "";
+  render();
+};
+
+$("share").onclick = async () => {
+  const text = `Beanstalk ${day}: ${total()} ft\n` + plays.map(p => ["🌱","🌿","🌳"][p.tier]).join("") + "\n" + location.href;
+  try { await navigator.clipboard.writeText(text); $("note").textContent = "Copied!"; }
+  catch { $("note").textContent = text; }
+};
+
+async function rank() {
+  if (!firebaseConfig.apiKey) return;
+  $("rank").textContent = "Counting climbers…";
+  try {
+    const v = "https://www.gstatic.com/firebasejs/12.0.0/firebase-";
+    const [{initializeApp,getApps,getApp}, A, F] = await Promise.all(["app","auth","firestore"].map(m => import(v+m+".js")));
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    const auth = A.getAuth(app);
+    await auth.authStateReady();
+    const user = auth.currentUser || (await A.signInAnonymously(auth)).user;
+    const db = F.getFirestore(app);
+    const mine = F.doc(db, "days", day, "scores", user.uid);
+    let snap = await F.getDoc(mine);
+    if (!snap.exists()) { await F.setDoc(mine, {score: total()}); snap = await F.getDoc(mine); }
+    const all = F.collection(db, "days", day, "scores");
+    const count = async q => (await F.getCountFromServer(q)).data().count;
+    const n = await count(all);
+    const lower = await count(F.query(all, F.where("score","<",snap.data().score)));
+    $("rank").textContent = n > 1 ? `You did better than ${Math.floor(lower/(n-1)*100)}% of people today` : "You're the first climber today!";
+  } catch (err) {
+    console.error(err);
+    $("rank").textContent = "Couldn't load your ranking. Refresh to try again.";
+  }
+}
+render();
+</script>
+</html>
