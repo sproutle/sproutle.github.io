@@ -16,7 +16,7 @@ button{background:#8be04e;box-shadow:4px 4px #000;cursor:pointer}
 button:active{transform:translate(4px,4px);box-shadow:none}
 form{display:flex;gap:.6rem}[hidden]{display:none}
 </style>
-<h1>BEANSTALK</h1>
+<h1>sproutle</h1>
 <p>Long answers grow taller. Rare answers grow thicker.</p>
 <canvas id="sky" width="96" height="240" role="img" aria-label="Your beanstalk"></canvas>
 <h2 id="prompt"></h2>
@@ -26,8 +26,15 @@ form{display:flex;gap:.6rem}[hidden]{display:none}
 <button id="share" hidden>SHARE</button>
 
 <script type="module">
-// 1. PASTE YOUR FIREBASE CONFIG HERE (left empty, the game runs without percentages)
-const firebaseConfig = {};
+const firebaseConfig = {
+  apiKey: "AIzaSyCdM_r6iKBkZdNQ0AF_hHhcU6K0mCZlhEk",
+  authDomain: "sproutle-114.firebaseapp.com",
+  projectId: "sproutle-114",
+  storageBucket: "sproutle-114.firebasestorage.app",
+  messagingSenderId: "441428093451",
+  appId: "1:441428093451:web:6658342c34f0f7d776f50e",
+  measurementId: "G-2Z8WX55DQW"
+};
 
 // 2. PROMPTS: [question, common, uncommon, rare]. Seven per day.
 const P = [
