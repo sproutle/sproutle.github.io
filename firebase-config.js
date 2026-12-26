@@ -9,4 +9,4 @@ export const firebaseConfig = {
 };
 
 // reCAPTCHA Enterprise site key for App Check. The AI judge stays off while this is empty.
-export const recaptchaSiteKey = "";
+export const recaptchaSiteKey = "6Lc3dVEuAAAAAKC6w5aaSI6ReQTRvGlwIJRMmI8Q";
